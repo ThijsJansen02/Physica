@@ -5,6 +5,7 @@
 #include <Engine/imgui/extensions.h>
 #include <Engine/coreassets/Font.h>
 #include "../components/Grid.h"
+#include <LabCore/imgui/extensions.h>
 
 using namespace PH::Platform;
 
@@ -132,17 +133,7 @@ namespace PH::LabCorePLT {
 			ImGuiext::Input("x unit", &view->settings.x_unit);
 			ImGuiext::Input("y unit", &view->settings.y_unit);
 
-			ViewInstance* current = getViewInstanceWithID(view->xlock);
-			auto plotviews = getAllViewInstancesOfType(PlotView::getViewTypeName());
-			if (ImGui::BeginCombo("xlock", current ? current->name.getC_Str() : "select plotview")) {
-				for (auto& p : plotviews) {
-					if (ImGui::Selectable(p->name.getC_Str(), p->instanceid == view->xlock)) {
-						view->xlock = p->instanceid;
-					}
-				}
-
-				ImGui::EndCombo();
-			}
+			view->xlock = LabCore::ImGuiext::viewSelector("xlock", view->xlock, PlotView::getViewTypeName());
 
 			ImGui::EndPopup();
 		}

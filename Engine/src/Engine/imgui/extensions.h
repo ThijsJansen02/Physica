@@ -111,6 +111,7 @@ namespace PH::ImGuiext {
 			info.read = false;
 			info.startingdir = startingdir;
 			if (PH::Platform::openFileDialog(info)) {
+
 				path->set(buffer);
 				r |= true;
 			}
@@ -119,6 +120,40 @@ namespace PH::ImGuiext {
 		r |= ImGuiext::Input(label, path, 0);
 		ImGui::PopID();
 		
+		return r;
+	}
+
+	//picks a filepath and tries to make it relative to the given project dir
+	inline PH::bool32 RelativeFilePath(const char* label, Engine::String* path, const char* filter, const char* startingdir, uint32 dialogflags, const char* projectdir) {
+		bool r = false;
+
+		uint64 strhash = Base::stringHash(label);
+
+		ImGui::PushID((int)strhash);
+		if (ImGui::Button("...")) {
+			char buffer[256];
+			PH::Platform::OpenFileDialogInfo info{};
+			info.filter = filter;
+			info.flags = dialogflags;
+			info.resultbuffer = buffer;
+			info.resultbuffersize = 256;
+			info.read = false;
+			info.startingdir = startingdir;
+			if (PH::Platform::openFileDialog(info)) {
+
+				path->set(buffer);
+
+				if (projectdir) {
+					Base::MakeRelative(path, projectdir);
+				}
+
+				r |= true;
+			}
+		}
+		ImGui::SameLine();
+		r |= ImGuiext::Input(label, path, 0);
+		ImGui::PopID();
+
 		return r;
 	}
 }

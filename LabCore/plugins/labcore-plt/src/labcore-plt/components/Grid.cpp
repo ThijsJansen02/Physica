@@ -54,8 +54,8 @@ namespace PH::LabCorePLT {
 		glm::vec2 viewport_ws = 2.0f * glm::mat2(inverseviewproj) * glm::vec2(1.0f);
 
 		//minimal spacing between grid lines
-		real32 min_gridspacing_major_px = 70.0f;
-		real32 min_gridspacing_minor_px = 7.0f;
+		real32 min_gridspacing_major_px = 30.0f;
+		real32 min_gridspacing_minor_px = 3.0f;
 
 		real32 ygranularity_major = calculateLineGranularity(min_gridspacing_major_px, viewport_ws.y, renderproperties->viewportsize.y);
 		real32 ygranularity_minor = calculateLineGranularity(min_gridspacing_minor_px, viewport_ws.y, renderproperties->viewportsize.y);
