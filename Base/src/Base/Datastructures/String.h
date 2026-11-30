@@ -168,8 +168,9 @@ namespace PH::Base {
 		//returns a substring from the begining of this to the next entry of character c
 		SubString getTill(char c) {
 
+			const char* end = getEndPtr();
 			char* str = m_Str;
-			while (*str != 0) {
+			while (*str != 0 && str < end) {
 				if (*str == c) {
 					break;
 				}
@@ -260,6 +261,10 @@ namespace PH::Base {
 
 		//returns a substring with the head moved
 		SubString moveHead(int64 length) {
+			if ((int64)m_Length - length <= 0) {
+				length = m_Length;
+			}
+
 			SubString result = *this;
 			result.m_Str += length;
 			result.m_Length -= length;

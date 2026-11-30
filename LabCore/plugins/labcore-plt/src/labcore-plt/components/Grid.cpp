@@ -5,7 +5,11 @@
 namespace PH::LabCorePLT {
 
 	static bool32 serialize(YAML::Emitter& out, entt::entity entity, LabCore::Scene* scene) {
-		out << YAML::Value << "No data";
+		
+		out << YAML::BeginMap;
+		out << YAML::Key << "Grid" << YAML::Value << "No data";
+		out << YAML::EndMap;
+
 		return true;
 	}
 
