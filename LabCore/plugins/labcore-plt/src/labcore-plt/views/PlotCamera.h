@@ -3,6 +3,8 @@
 #include <Engine/RenderPrimitives.h>
 #include <Platform/platformAPI.h>
 
+#include <yaml-cpp/yaml.h>
+
 namespace PH::LabCorePLT {
 
 	struct PlotCamera {
@@ -22,4 +24,7 @@ namespace PH::LabCorePLT {
 
 	void resolvePlotCameraEvent(const PH::Platform::Event& e, PlotCamera* cam);
 	void updateCamera(PlotCamera* cam);
+	
+	void serializeCamera(YAML::Emitter& out, const PlotCamera& cam);
+	void deserializeCamera(const YAML::Node& in, PlotCamera* cam);
 }

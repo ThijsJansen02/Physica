@@ -86,6 +86,16 @@ namespace PH::LabCore {
 		return createViewInstance(view, Engine::createRandomUUID());
 	}
 
+	ViewInstance createViewInstanceWithoutIniting(ViewDescription* description, Engine::UUID id) {
+		ViewInstance instance{};
+		instance.viewdescription = description;
+		instance.instancedata = PH::Engine::Allocator::alloc(description->instancedatasize);
+		instance.name = Engine::String::create(description->name.getC_Str());
+		instance.instanceid = id;
+
+		return instance;
+	}
+
 	ViewInstance createViewInstance(ViewDescription* description, Engine::UUID id) {
 		ViewInstance instance{};
 		instance.viewdescription = description;
@@ -147,5 +157,51 @@ namespace PH::LabCore {
 			Engine::Allocator::dealloc(view);
 		}
 		views->clear();
+	}
+
+	Engine::ArrayList<ViewInstance*> getAllViewInstancesOfType(const char* viewtypename, Base::Array<ViewInstance*> instances, Base::Array<ViewDescription*> viewdescriptions) {
+		Engine::ArrayList<ViewInstance*> r = Engine::ArrayList<ViewInstance*>::create();
+
+		ViewDescription* d = nullptr;
+
+		for (auto* desc : viewdescriptions) {
+			if (!desc->name.m_Str) {
+				PH_DEBUG_BREAK() // viewdescriptions without primary key
+				continue;
+			}
+			if (Base::stringCompare(desc->name.getSubString(), Base::SubString(viewtypename))) {
+				d = desc;
+				break;
+			}
+
+		}
+
+		//return empty array if the view description does not exist
+		if (d == nullptr) {
+			return r;
+		}
+
+
+		for (auto* instance : instances) {
+			if (!instance->viewdescription) {
+				continue;
+			}
+
+			if (instance->viewdescription == d) {
+				r.pushBack(instance);
+			}
+		}
+
+		return r;
+	}
+
+
+	ViewInstance* getViewInstanceWithID(ViewID id, Base::Array<ViewInstance*> instances) {
+		for (auto* instance : instances) {
+			if (instance->instanceid == id) {
+				return instance;
+			}
+		}
+		return nullptr;
 	}
 }

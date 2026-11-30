@@ -22,6 +22,36 @@ namespace PH::LabCorePLT {
 
 	void drawRenderTest(View* view);
 
+	void updateXlock(View* view) {
+		//if there is an xlock view try to lock
+		ViewInstance* xlock = LabCore::getViewInstanceWithID(view->xlock);
+		if (xlock) {
+			PlotView* xlockview = (PlotView*)xlock->instancedata;
+
+			xlockview->settings.logx = view->settings.logx;
+
+			xlockview->camera.domain.left = view->camera.domain.left;
+			xlockview->camera.domain.right = view->camera.domain.right;
+		}
+	}
+
+	static PH::bool32 updateView(View* view) {
+		if (view->dragging) {
+			glm::vec2 deltass = Engine::Events::getDeltaMousePos();
+			glm::vec2 deltaws = glm::inverse(glm::mat2(view->renderprops.camera.worldtoscreen)) * deltass;
+
+			view->camera.domain = view->camera.domain + -1.0f * deltaws;
+			if (!Engine::Events::isMouseButtonPressed(PH_LMBUTTON) || !LabCore::isViewFocussed()) {
+				view->dragging = false;
+			}
+
+			updateXlock(view);
+		}
+
+		return true;
+	}
+
+
 	static PH::bool32 drawView(View* view) {
 
 		currentplotviewsettings = &view->settings;
@@ -76,8 +106,44 @@ namespace PH::LabCorePLT {
 		if (ImGui::BeginPopupContextItem()) // Uses item's ID and right mouse button by default
 		{
 			ImGui::SeparatorText("Plot settings");
-			ImGui::Checkbox("log x", (bool*) & view->settings.logx);
-			ImGui::Checkbox("log y", (bool*)&view->settings.logy);
+			ImGuiext::Input("View name", &LabCore::getCurrentViewInstance()->name);
+
+			if (ImGui::Checkbox("log x", (bool*)&view->settings.logx)) {
+				if (view->settings.logx) {
+					view->camera.domain.left = log10f(Base::maxVal(view->camera.domain.left, 0.01f));
+					view->camera.domain.right = log10f(Base::maxVal(view->camera.domain.right, 0.01f));
+
+					if (view->camera.domain.left >= view->camera.domain.right) {
+						view->camera.domain.right = view->camera.domain.left + 1.0f;
+					}
+				}
+				else {
+					view->camera.domain.left = Base::powReal32(10.0f, view->camera.domain.left);
+					view->camera.domain.right = Base::powReal32(10.0f, view->camera.domain.right);
+				}
+
+				updateXlock(view);
+			}
+
+			if(ImGui::Checkbox("log y", (bool*)&view->settings.logy)) {
+
+			}
+
+			ImGuiext::Input("x unit", &view->settings.x_unit);
+			ImGuiext::Input("y unit", &view->settings.y_unit);
+
+			ViewInstance* current = getViewInstanceWithID(view->xlock);
+			auto plotviews = getAllViewInstancesOfType(PlotView::getViewTypeName());
+			if (ImGui::BeginCombo("xlock", current ? current->name.getC_Str() : "select plotview")) {
+				for (auto& p : plotviews) {
+					if (ImGui::Selectable(p->name.getC_Str(), p->instanceid == view->xlock)) {
+						view->xlock = p->instanceid;
+					}
+				}
+
+				ImGui::EndCombo();
+			}
+
 			ImGui::EndPopup();
 		}
 
@@ -94,20 +160,6 @@ namespace PH::LabCorePLT {
 		return true;
 	}
 
-	static PH::bool32 updateView(View* view) {
-		if (view->dragging) {
-			glm::vec2 deltass = Engine::Events::getDeltaMousePos();
-			glm::vec2 deltaws = glm::inverse(glm::mat2(view->renderprops.camera.worldtoscreen)) * deltass;
-
-			view->camera.domain = view->camera.domain + -1.0f * deltaws;
-			if (!Engine::Events::isMouseButtonPressed(PH_LMBUTTON) || !LabCore::isViewFocussed()) {	
-				view->dragging = false;
-			}
-		}
-
-		return true;
-	}
-
 	static PH::bool32 instantiateView(View* view) {
 
 		view->display = Engine::createImGuiDisplay(2560, 1080);
@@ -116,14 +168,14 @@ namespace PH::LabCorePLT {
 		view->dragging = false;
 		view->settings.logx = false;
 		view->settings.logy = false;
-		view->settings.x_unit = "";
-		view->settings.y_unit = "";
+		view->settings.x_unit = Engine::String::create("");
+		view->settings.y_unit = Engine::String::create("");
 
 		entt::entity ent = LabCore::createEntity(&view->scene);
 		LabCore::addComponent<LabCorePLT::Grid2D>(&view->scene, ent, {});
 
 		auto* lib = LabCore::getAssetLibrary();
-		lib->addPersistentAsset<Scene>(&view->scene, Engine::createRandomUUID(), "plot");
+		lib->addPersistentAsset<Scene>(&view->scene, Engine::createRandomUUID(), "Sceneplot");
 
 		view->camera = createPlotCamera(Engine::Box2D::create(-2.0f, 2.0f, 2.0f, -2.0f), { 0.0f, 0.0f });
 		return true;
@@ -177,6 +229,8 @@ namespace PH::LabCorePLT {
 
 			view->camera.domain = range;
 
+			updateXlock(view);
+
 			/*
 			if (xlock) {
 				xlock->range.left = range.left;
@@ -188,12 +242,82 @@ namespace PH::LabCorePLT {
 		return true;
 	}
 
-	static PH::bool32 deserializeView(View* data, const YAML::Node& node) {
-		instantiateView(data);
+	static PH::bool32 deserializeView(View* view, const YAML::Node& node) {
+
+		view->display = Engine::createImGuiDisplay(2560, 1080);
+		//LabCore::initScene(&view->scene);
+
+		if (node["scene"]) {
+			LabCore::deserializeScene(node["scene"], &view->scene);
+		}
+		else {
+			LabCore::initScene(&view->scene);
+		}
+
+		Engine::AssetID sceneid;
+		if (node["sceneid"]) {
+			sceneid = node["sceneid"].as<Engine::AssetID>();
+		}
+		else {
+			sceneid = Engine::createRandomUUID();
+		}
+
+		LabCore::getAssetLibrary()->addPersistentAsset<Scene>(&view->scene, sceneid, getCurrentViewInstance()->name.getC_Str());
+
+		view->xlock = 0;
+		view->dragging = false;
+		view->settings = {};
+		view->camera = {};
+
+		if (node["xlock"]) {
+			view->xlock = node["xlock"].as<ViewID>();
+		}
+
+		if (node["logx"]) {
+			view->settings.logx = node["logx"].as<bool32>();
+		}
+
+		if (node["logy"]) {
+			view->settings.logy = node["logy"].as<bool32>();
+		}
+
+		if (node["xunit"]) {
+			view->settings.x_unit = node["xunit"].as<Engine::String>();
+		}
+		else {
+			view->settings.x_unit = Engine::String::create("");
+		}
+
+		if (node["yunit"]) {
+			view->settings.y_unit = node["yunit"].as<Engine::String>();
+		}
+		else {
+			view->settings.y_unit = Engine::String::create("");
+		}
+
+		if (node["camera"]) {
+			deserializeCamera(node["camera"], &view->camera);
+		}
+
 		return true;
 	}
 
 	static PH::bool32 serializeView(View* data, YAML::Emitter& out) {
+		out << YAML::BeginMap;
+		out << YAML::Key << "scene" << YAML::Value;
+		LabCore::serializeScene(out, &data->scene);
+
+		out << YAML::Key << "sceneid" << YAML::Value << data->scene.id;
+		out << YAML::Key << "logx" << YAML::Value << data->settings.logx;
+		out << YAML::Key << "logy" << YAML::Value << data->settings.logy;
+		out << YAML::Key << "xunit" << YAML::Value << data->settings.x_unit.getC_Str();
+		out << YAML::Key << "yunit" << YAML::Value << data->settings.y_unit.getC_Str();
+		out << YAML::Key << "xlock" << YAML::Value << data->xlock;
+
+		out << YAML::Key << "camera" << YAML::Value;
+		serializeCamera(out, data->camera);
+		out << YAML::EndMap;
+
 		return true;
 	}
 
@@ -206,13 +330,16 @@ namespace PH::LabCorePLT {
 		d.destroy_ = (LabCore::ViewDestroyFunction)destroyView;
 		d.instantiate_ = (LabCore::ViewInstantiateFunction)instantiateView;
 
+		d.serialize_ = (LabCore::ViewSerializeFunction)serializeView;
+		d.deserialize_ = (LabCore::ViewDeserializeFunction)deserializeView;
+
 		d.windowpadding = { 0,0 };
 		d.windowflags = 0;
 
 		//d.deserialize_ = (LabCore::ViewDeserializeFunction)deserializeView;
 		//d.serialize_ = (LabCore::ViewSerializeFunction)serializeView;
 
-		d.name = Engine::String::create("PlotView");
+		d.name = Engine::String::create(View::getViewTypeName());
 		d.instancedatasize = sizeof(View);
 
 		return d;

@@ -203,14 +203,19 @@ namespace PH::LabCore {
 			out << YAML::Value << YAML::BeginMap;
 
 			out << YAML::Key << "viewname" << YAML::Value << viewinstance->viewdescription->name.getC_Str();
+			out << YAML::Key << "viewdisplayname" << YAML::Value << viewinstance->name.getC_Str();
 			out << YAML::Key << "instanceid" << YAML::Value << viewinstance->instanceid;
 			out << YAML::Key << "viewdata" << YAML::Value;
+
+			openview = viewinstance;
 			if (viewinstance->viewdescription->serialize_) {
 				viewinstance->viewdescription->serialize_(viewinstance->instancedata, out);
 			}
 			else {
 				out << YAML::Null;
 			}
+
+			openview = nullptr;
 			out << YAML::EndMap;
 		}
 
@@ -277,10 +282,16 @@ namespace PH::LabCore {
 				if (viewdescription->name.compare(viewname.getC_Str())) {
 
 					
-					ViewInstance* instance = Engine::Allocator::push(createViewInstance(viewdescription, instanceid));
+					ViewInstance* instance = Engine::Allocator::push(createViewInstanceWithoutIniting(viewdescription, instanceid));
+					if (view["viewdisplayname"]) {
+						instance->name.set(view["viewdisplayname"].as<Engine::String>());
+					}
+
+					openview = instance;
 					if (view["viewdata"] && instance->viewdescription->deserialize_) {
 						instance->viewdescription->deserialize_(instance->instancedata, view["viewdata"]);
 					}
+					openview = nullptr;
 					auto& inst = appcontext->viewinstances.pushBack(instance);
 
 				}

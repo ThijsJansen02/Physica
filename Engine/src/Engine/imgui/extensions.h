@@ -12,9 +12,13 @@ namespace PH::ImGuiext {
 		if (ImGui::BeginCombo(label, selected ? selected->getName() : assetstr)) {
 
 			for (auto* asset : options) {
+				ImGui::PushID(asset->assetid);
+
 				if (ImGui::Selectable(asset->getName(), asset == selected)) {
 					newselected = asset;
 				}
+
+				ImGui::PopID();
 			}
 
 			ImGui::EndCombo();
@@ -31,7 +35,13 @@ namespace PH::ImGuiext {
 
 		if (ImGui::BeginCombo(label, selected ? selected->identifier->getName() : assetstr)) {
 			for (Engine::AssetIdentifier* identifier : options) {
-				if (ImGui::Selectable(identifier->getName(), selected == (Asset*)identifier->assetdata)) {
+
+				//add the asset id to the name to avoid conflicts
+				char buffer[256];
+				sprintf_s(buffer, 256, "%s###%llu", identifier->getName(), identifier->assetid);
+
+
+				if (ImGui::Selectable(buffer, selected == (Asset*)identifier->assetdata)) {
 					if (identifier->status != Engine::LOADED) {
 						lib->loadAsset<Asset>(identifier->assetid);
 					}
@@ -54,6 +64,7 @@ namespace PH::ImGuiext {
 		if (ImGui::BeginCombo(label, selected ? selected->getName() : assetstr)) {
 
 			for (auto* asset : options) {
+
 				if (ImGui::Selectable(asset->getName(), asset == selected)) {
 					newselected = asset;
 					if (newselected->status != Engine::LOADED) {

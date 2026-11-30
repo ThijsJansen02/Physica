@@ -5,6 +5,8 @@
 #include <Platform/platformAPI.h>
 #include <Engine/Engine.h>
 
+#include <Engine/RenderPrimitives.h>
+
 namespace YAML {
 	template<>
 	struct convert<glm::vec4> {
@@ -83,6 +85,53 @@ namespace YAML {
 	};
 
 	template<>
+	struct convert<glm::vec2> {
+		static Node encode(const glm::vec2& rhs) {
+
+			Node node;
+			node.push_back(rhs[0]);
+			node.push_back(rhs[1]);
+			return node;
+		}
+
+		static bool decode(const Node& node, glm::vec2& rhs) {
+			if (!node.IsSequence() || node.size() != 2) {
+				return false;
+			}
+
+			rhs[0] = node[0].as<float>();
+			rhs[1] = node[1].as<float>();
+			return true;
+		}
+	};
+
+	template<>
+	struct convert<PH::Engine::Box2D> {
+		static Node encode(const PH::Engine::Box2D& rhs) {
+
+			Node node;
+			node.push_back(rhs.left);
+			node.push_back(rhs.right);
+			node.push_back(rhs.top);
+			node.push_back(rhs.bottom);
+			return node;
+		}
+
+		static bool decode(const Node& node, PH::Engine::Box2D& rhs) {
+			if (!node.IsSequence() || node.size() != 4) {
+				return false;
+			}
+
+			rhs.left = node[0].as<float>();
+			rhs.right = node[1].as<float>();
+			rhs.top = node[2].as<float>();
+			rhs.bottom = node[3].as<float>();
+
+			return true;
+		}
+	};
+
+	template<>
 	struct convert<PH::Engine::String> {
 		static Node encode(const PH::Engine::String& rhs) {
 
@@ -124,11 +173,26 @@ namespace YAML {
 		return out;
 	}
 
+	inline YAML::Emitter& operator<<(YAML::Emitter& out, const glm::vec2& vec) {
+
+		out << YAML::Flow;
+		out << YAML::BeginSeq << vec.x << vec.y << YAML::EndSeq;
+
+		return out;
+	}
+
 	inline YAML::Emitter& operator<<(YAML::Emitter& out, const glm::vec4& vec) {
 
 		out << YAML::Flow;
 		out << YAML::BeginSeq << vec.x << vec.y << vec.z << vec.w << YAML::EndSeq;
 
+		return out;
+	}
+
+	inline YAML::Emitter& operator<<(YAML::Emitter& out, const PH::Engine::Box2D& box) {
+
+		out << YAML::Flow;
+		out << convert<PH::Engine::Box2D>::encode(box);
 		return out;
 	}
 }

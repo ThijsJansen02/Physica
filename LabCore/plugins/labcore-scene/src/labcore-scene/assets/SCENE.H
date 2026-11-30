@@ -93,6 +93,9 @@ namespace PH::LabCore {
 	LC_SCENE_API Scene createScene();
 	LC_SCENE_API void initScene(Scene* scene);
 
+	LC_SCENE_API void deserializeScene(YAML::Node node, Scene* scene);
+	LC_SCENE_API void serializeScene(YAML::Emitter& out, Scene* scene);
+
 	template<typename comp>
 	void addComponent(Scene* scene, entt::entity entity, const comp& component) {
 		scene->registry.emplace<comp>(entity, component);

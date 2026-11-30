@@ -1,6 +1,7 @@
 #include "LabCore.h"
 #include "LabCoreAPI.h"
 #include <pybind11/pybind11.h>
+#include "View.h"
 
 namespace PH::LabCore {
 
@@ -12,6 +13,16 @@ namespace PH::LabCore {
 
 		Engine::Box2D region = LabCore::openview->region;
 		return { region.right - region.left, region.top - region.bottom };
+	}
+
+	//returns all instances that match the viewtype
+	Engine::ArrayList<ViewInstance*> getAllViewInstancesOfType(const char* viewtypename) {
+		return getAllViewInstancesOfType(viewtypename, appcontext->viewinstances.getArray(), appcontext->views.getArray());
+	}
+
+	//returns the viewinstance with the id;
+	ViewInstance* getViewInstanceWithID(ViewID id) {
+		return getViewInstanceWithID(id, appcontext->viewinstances.getArray());
 	}
 
 	glm::vec2 getViewMousePos() {
@@ -39,6 +50,10 @@ namespace PH::LabCore {
 
 	bool32 isViewFocussed() {
 		return LabCore::openview->isfocussed;
+	}
+
+	ViewInstance* getCurrentViewInstance() {
+		return LabCore::openview;
 	}
 
 	bool32 isViewHovered() {

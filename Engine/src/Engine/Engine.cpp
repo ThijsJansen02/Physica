@@ -3,6 +3,7 @@
 
 //this was for the old API
 //#include <Platform/platformAPI.cpp>
+
 #include "Display.h"
 #include "Rendering.h"
 #include "Events.h"
@@ -13,8 +14,6 @@
 
 namespace PH::Engine {
 
-	//memory pools and arenas
-	PH::Base::DynamicMemoryBuffer Engine::Allocator::memory;
 	thread_local PH::Base::MemoryArena Engine::ArenaAllocator::arena;
 
 	//allocators usable for imgui
@@ -25,6 +24,11 @@ namespace PH::Engine {
 	void imguiDeallocator(void* data, void* userdata) {
 		PH::Engine::Allocator::dealloc(data);
 	}
+
+#if ENGINE_USE_MALLOC
+#else
+	//memory pools and arenas
+	PH::Base::DynamicMemoryBuffer Engine::Allocator::memory;
 
 	void* Allocator::alloc(PH::sizeptr size) {
 		//			PH_DEBUG_ASSERT(size > 0, "memory of size 0 is pointless!")
@@ -39,7 +43,7 @@ namespace PH::Engine {
 	void Allocator::init(void* mem, PH::sizeptr size) {
 		memory = PH::Base::createDynamicMemoryBuffer(mem, size);
 	}
-
+#endif
 	
 	//engine log streams
 	namespace Intern {

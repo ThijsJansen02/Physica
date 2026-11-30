@@ -200,6 +200,8 @@ namespace PH::LabCoreSSH {
 	}
 
 	PH::bool32 deserializeConnectionView(ConnectionView* data, const YAML::Node& node) {
+		instantiateConnectionView(data);
+
 		if (node["current"]) {
 			data->current = LabCore::getAssetLibrary()->getLoadedAsset<Connection>(node["current"].as<Engine::AssetID>());
 		}

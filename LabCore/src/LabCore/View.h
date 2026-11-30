@@ -48,7 +48,6 @@ namespace PH::LabCore {
 	//instance of a view, this is created by the application when a view is added to the application, and it is destroyed when the view is removed from the application
 	struct ViewInstance {
 		ViewDescription* viewdescription;
-		Engine::String description;
 
 		void* instancedata;
 
@@ -69,6 +68,13 @@ namespace PH::LabCore {
 
 	ViewInstance createViewInstance(ViewDescription* description);
 	ViewInstance createViewInstance(ViewDescription* description, Engine::UUID id);
+	ViewInstance createViewInstanceWithoutIniting(ViewDescription* description, Engine::UUID id);
+	//returns all instances that match the viewtype
+	Engine::ArrayList<ViewInstance*> getAllViewInstancesOfType(const char* viewtypename, Base::Array<ViewInstance*> instances, Base::Array<ViewDescription*> descriptions);
+
+	//returns the viewinstance with the id;
+	ViewInstance* getViewInstanceWithID(ViewID id, Base::Array<ViewInstance*> instances);
+
 
 	void destroyViewInstance(ViewInstance* view);
 	

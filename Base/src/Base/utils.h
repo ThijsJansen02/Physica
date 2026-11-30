@@ -51,6 +51,10 @@ namespace PH::Base {
 		return pow(b, exp);
 	}
 
+	inline real64 powReal32(real32 b, real32 exp) {
+		return powf(b, exp);
+	}
+
 	inline uint64 powUint64(uint64 b, uint64 exp) {
 		uint64 r = 1;
 		while (exp > 0) {

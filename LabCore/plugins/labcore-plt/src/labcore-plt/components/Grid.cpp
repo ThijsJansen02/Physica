@@ -10,10 +10,12 @@ namespace PH::LabCorePLT {
 	}
 
 	static bool32 deserialize(YAML::Node in, entt::entity entity, LabCore::Scene* scene) {
+		scene->registry.emplace<Grid2D>({});
 		return true;
 	}
 
 	static bool32 drawUI(entt::entity entity, LabCore::Scene* scene) {
+		ImGui::Text("Grid 2D");
 		return true;
 	}
 
@@ -86,7 +88,7 @@ namespace PH::LabCorePLT {
 		}
 
 		char buffer[64];
-		const char* unit = getCurrentPlotViewSettings()->y_unit;
+		const char* unit = getCurrentPlotViewSettings()->y_unit.getC_Str();
 
 		real32 textscale_ss = 12.0f;
 
@@ -108,7 +110,7 @@ namespace PH::LabCorePLT {
 			if (prefixindex > 0 && prefixindex < ARRAYSIZE(prefixes)) {
 				prefix = prefixes[prefixindex];
 			}
-			sprintf_s(buffer, 64, "%4.1f%s%s", yptr / mul, prefix, unit);
+			sprintf_s(buffer, 64, "%4.1f %s%s", yptr / mul, prefix, unit);
 			renderer->drawText(buffer, glm::vec3{ left, yptr, textlayer } + glm::vec3(screenSpaceToWorldSpace({ 4.0f, 4.0f }, viewport_ws, renderproperties->viewportsize), 0.0f), textscale_ws, font);
 
 			yptr += ygranularity_major;
@@ -163,7 +165,7 @@ namespace PH::LabCorePLT {
 		}
 
 		char buffer[64];
-		const char* unit = getCurrentPlotViewSettings()->x_unit;
+		const char* unit = getCurrentPlotViewSettings()->x_unit.getC_Str();
 
 		real32 textscale_ss = 12.0f;
 
@@ -186,7 +188,7 @@ namespace PH::LabCorePLT {
 			if (prefixindex > 0 && prefixindex < ARRAYSIZE(prefixes)) {
 				prefix = prefixes[prefixindex];
 			}
-			sprintf_s(buffer, 64, "%4.1f%s%s", xptr / mul, prefix, unit);
+			sprintf_s(buffer, 64, "%4.1f %s%s", xptr / mul, prefix, unit);
 			renderer->drawText(buffer, glm::vec3{ xptr, bottom, textlayer } + glm::vec3(screenSpaceToWorldSpace({ 4.0f, 4.0f }, viewport_ws, renderproperties->viewportsize), 0.0f), textscale_ws, font);
 
 			xptr += xgranularity_major;
@@ -208,7 +210,7 @@ namespace PH::LabCorePLT {
 		if (prefixindex > 0 && prefixindex < ARRAYSIZE(prefixes)) {
 			prefix = prefixes[prefixindex];
 		}
-		sprintf_s(buffer, 64, "%4.2f%s%s", Base::pow_b_Uint64_exp_Int64(10, (int64)logvalue) / mul, prefix, unit);
+		sprintf_s(buffer, 64, "%4.1f %s%s", Base::pow_b_Uint64_exp_Int64(10, (int64)logvalue) / mul, prefix, unit);
 	}
 
 	void sprintLinearMarker(char* buffer, sizeptr buffersize, real64 value, const char* unit) {
@@ -226,7 +228,7 @@ namespace PH::LabCorePLT {
 		if (prefixindex > 0 && prefixindex < ARRAYSIZE(prefixes)) {
 			prefix = prefixes[prefixindex];
 		}
-		sprintf_s(buffer, 64, "%4.2f%s%s", value / mul, prefix, unit);
+		sprintf_s(buffer, 64, "%4.1f %s%s", value / mul, prefix, unit);
 	}
 
 	void drawLogGrid_X(LabCore::Scene* scene, LabCore::Scene::RenderProperties* renderproperties) {
@@ -278,7 +280,7 @@ namespace PH::LabCorePLT {
 		}
 
 		char buffer[64];
-		const char* unit = getCurrentPlotViewSettings()->x_unit;
+		const char* unit = getCurrentPlotViewSettings()->x_unit.getC_Str();
 
 		real32 textscale_ss = 12.0f;
 
@@ -358,7 +360,7 @@ namespace PH::LabCorePLT {
 		}
 
 		char buffer[64];
-		const char* unit = getCurrentPlotViewSettings()->x_unit;
+		const char* unit = getCurrentPlotViewSettings()->y_unit.getC_Str();
 
 		real32 textscale_ss = 12.0f;
 

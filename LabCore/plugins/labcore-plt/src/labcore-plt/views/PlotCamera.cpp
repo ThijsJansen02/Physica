@@ -1,6 +1,6 @@
 #define GLM_FORCE_DEPTH_ZERO_TO_ONE
 #include <glm/gtc/matrix_transform.hpp>
-
+#include <Engine/YamlExtensions.h>
 #include "PlotCamera.h"
 
 
@@ -41,6 +41,24 @@ namespace PH::LabCorePLT {
 
 	void updateCamera(PlotCamera* cam) {
 
+	}
+
+	void serializeCamera(YAML::Emitter& out, const PlotCamera& cam) {
+		out << YAML::BeginMap;
+
+		out << YAML::Key << "domain" << YAML::Value << cam.domain;
+		out << YAML::Key << "position" << YAML::Value << cam.position;
+		out << YAML::EndMap;
+	}
+
+	void deserializeCamera(const YAML::Node& in, PlotCamera* cam) {
+		if (in["domain"]) {
+			cam->domain = in["domain"].as<Engine::Box2D>();
+		}
+
+		if (in["position"]) {
+			cam->position = in["position"].as<glm::vec2>();
+		}
 	}
 
 

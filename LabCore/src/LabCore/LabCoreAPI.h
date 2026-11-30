@@ -23,12 +23,20 @@ namespace PH::LabCore {
 
 	typedef bool32(*importAssetCallback)(Engine::AssetLibrary* lib, const char* filepath);
 	typedef bool32(*onRenderCallback)(Engine::AssetLibrary* lib);
+
+	//returns all instances that match the viewtype
+	PH_LABCORE_API Engine::ArrayList<ViewInstance*> getAllViewInstancesOfType(const char* viewtypename);
+
+	//returns the viewinstance with the id;
+	PH_LABCORE_API ViewInstance* getViewInstanceWithID(ViewID id);
 	
 	PH_LABCORE_API void addView(const ViewDescription& view);
 
 	//when called during any view method returns true if the view is currently focussed, false if it is not
 	PH_LABCORE_API bool32 isViewFocussed();
 	PH_LABCORE_API bool32 isViewHovered();
+
+	PH_LABCORE_API ViewInstance* getCurrentViewInstance();
 
 	//returns the current view size;
 	PH_LABCORE_API glm::vec2 getViewSize();

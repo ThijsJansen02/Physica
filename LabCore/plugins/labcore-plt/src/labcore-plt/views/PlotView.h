@@ -17,12 +17,20 @@ namespace PH::LabCorePLT {
 
 	struct PlotView {
 		struct Settings {
-			const char* x_unit = "";
-			const char* y_unit = "";
+			Engine::String x_unit;
+			Engine::String y_unit;
 
 			bool32 logx;
 			bool32 logy;
 		};
+
+		static const char* getViewTypeName() {
+			return "Plot view";
+		}
+
+
+		//the view that this view locks with;
+		ViewID xlock;
 
 		PlotCamera camera;
 

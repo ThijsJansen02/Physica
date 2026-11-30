@@ -54,6 +54,15 @@ namespace PH::Engine {
 			return result;
 		}
 #else
+
+
+		static void* alloc(PH::sizeptr size);
+		static PH::bool32 dealloc(void* mem);
+		static void init(void* mem, PH::sizeptr size);
+
+		static PH::Base::DynamicMemoryBuffer memory;
+#endif
+
 		template<typename T>
 		static T* alloc() {
 			return (T*)alloc(sizeof(T));
@@ -67,14 +76,6 @@ namespace PH::Engine {
 			*inst = t;
 			return inst;
 		}
-
-
-		static void* alloc(PH::sizeptr size);
-		static PH::bool32 dealloc(void* mem);
-		static void init(void* mem, PH::sizeptr size);
-
-		static PH::Base::DynamicMemoryBuffer memory;
-#endif
 	};
 
 	class ArenaAllocator {
