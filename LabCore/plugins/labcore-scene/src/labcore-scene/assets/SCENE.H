@@ -39,7 +39,11 @@ namespace PH::LabCore {
 
 		struct RenderProperties {
 			glm::vec2 viewportsize;
-			CameraProperties camera;
+		};
+
+		struct Properties {
+			RenderProperties renderproperties;
+			CameraProperties cameraproperties;
 		};
 
 		static Engine::AssetDescriptionID getAssetDescriptionID() {
@@ -66,7 +70,8 @@ namespace PH::LabCore {
 
 	//these functions should act on all the components
 	typedef bool32(UpdateComponentsFN)(Scene* reg);
-	typedef bool32(DrawComponentsFN)(Scene* reg, Scene::RenderProperties* renderproperties);
+	typedef bool32(DrawComponentsFN)(Scene* reg, Scene::Properties* properties);
+	typedef bool32(ComponentOnEventFN)(entt::entity entity, Scene* sc, const PH::Platform::Event& e);
 
 	typedef bool32(serializeComponentFN)(YAML::Emitter& out, entt::entity entity, Scene* reg);
 	typedef bool32(deserializeComponentFN)(YAML::Node in, entt::entity entity, Scene* reg);
@@ -79,6 +84,8 @@ namespace PH::LabCore {
 		RemoveComponentFN* removeComponent_;
 		UpdateComponentsFN* updateComponents_;
 		DrawComponentsFN* drawComponents_;
+		ComponentOnEventFN* onEvent_;
+
 
 		serializeComponentFN* serializeComponent_;
 		deserializeComponentFN* deserializeComponent_;
@@ -95,6 +102,11 @@ namespace PH::LabCore {
 
 	LC_SCENE_API void deserializeScene(YAML::Node node, Scene* scene);
 	LC_SCENE_API void serializeScene(YAML::Emitter& out, Scene* scene);
+
+	LC_SCENE_API Scene::Properties* getCurrentSceneProperties();
+
+	//is to be set by the view using drawing the scene;
+	LC_SCENE_API void setCurrentSceneProperties(Scene::Properties* props);
 
 	template<typename comp>
 	void addComponent(Scene* scene, entt::entity entity, const comp& component) {

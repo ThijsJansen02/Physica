@@ -20,6 +20,10 @@ namespace PH::LabCorePLT {
 			Engine::String x_unit;
 			Engine::String y_unit;
 
+			//TODO (think about API for hovered and selected entity, should not be a requirement of a scene but shouldnt be only applicable to labcorePLT)
+			entt::entity hovered;
+			entt::entity selected;
+
 			bool32 logx;
 			bool32 logy;
 		};
@@ -28,6 +32,7 @@ namespace PH::LabCorePLT {
 			return "Plot view";
 		}
 
+		Engine::DynamicGPUBuffer<uint32> objectidreadbuffer;
 
 		//the view that this view locks with;
 		ViewID xlock;
@@ -36,9 +41,12 @@ namespace PH::LabCorePLT {
 
 		Settings settings;
 
+
 		bool32 dragging;
-		Scene::RenderProperties renderprops;
+		Scene::Properties sceneproperties;
+
 		Scene scene;
+
 		Engine::ImGuiDisplay display;
 	};
 
@@ -46,4 +54,14 @@ namespace PH::LabCorePLT {
 	LC_PLT_API PlotView::Settings* getCurrentPlotViewSettings();
 
 	LabCore::ViewDescription createPlotViewDescription();
+
+	inline glm::vec2 screenSpaceToWorldSpace(const glm::vec2& v, const glm::vec2& ws_viewportsize, const glm::vec2& ss_viewportsize) {
+		return (v / ss_viewportsize) * ws_viewportsize;
+	}
+
+	inline glm::vec2 screenSpaceToWorldSpace(const glm::vec2& v, const Engine::Box2D& domain, const glm::vec2& ss_viewportsize) {
+		glm::vec2 ws_viewportsize = { domain.right - domain.left, domain.top - domain.bottom };
+
+		return (v / ss_viewportsize) * ws_viewportsize + domain.bottomleft;
+	}
 }

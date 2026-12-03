@@ -283,15 +283,22 @@ namespace PH::Platform {
 			sizeptr size;
 		};
 
+		struct BlendState {
+			bool32 blend;
+		};
 
 		struct GraphicsPipelineCreateinfo {
+
 			PH::Base::Array<Shader> shaderstages;
 			PH::Base::Array<DescriptorSetLayout> layouts;
 
 			PrimitiveTopology topology;
 			RenderpassDescription renderpass;
 
-			bool32 blend;
+			PH::bool32 blendenable;
+			PH::Base::Array<BlendState> blendstates;
+
+			//bool32 blend;
 			///uint32 colorblendattachments;
 
 			CullModeFlags cullmode;

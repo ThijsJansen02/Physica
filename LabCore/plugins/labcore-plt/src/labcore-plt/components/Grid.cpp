@@ -44,21 +44,17 @@ namespace PH::LabCorePLT {
 		return Base::pow_b_Uint64_exp_Int64(10, gridspace_order_x_ws);
 	}
 
-	glm::vec2 screenSpaceToWorldSpace(const glm::vec2& v, const glm::vec2& ws_viewportsize, const glm::vec2& ss_viewportsize) {
-		return (v / ss_viewportsize) * ws_viewportsize;
-	}
-
-	void drawLinearGrid_Y(LabCore::Scene* scene, LabCore::Scene::RenderProperties* renderproperties) {
+	void drawLinearGrid_Y(LabCore::Scene* scene, LabCore::Scene::Properties* properties) {
 		//domain scale
-		glm::mat4 inverseviewproj = glm::inverse(renderproperties->camera.projection * renderproperties->camera.view);
+		glm::mat4 inverseviewproj = glm::inverse(properties->cameraproperties.projection * properties->cameraproperties.view);
 		glm::vec2 viewport_ws = 2.0f * glm::mat2(inverseviewproj) * glm::vec2(1.0f);
 
 		//minimal spacing between grid lines
 		real32 min_gridspacing_major_px = 30.0f;
 		real32 min_gridspacing_minor_px = 3.0f;
 
-		real32 ygranularity_major = calculateLineGranularity(min_gridspacing_major_px, viewport_ws.y, renderproperties->viewportsize.y);
-		real32 ygranularity_minor = calculateLineGranularity(min_gridspacing_minor_px, viewport_ws.y, renderproperties->viewportsize.y);
+		real32 ygranularity_major = calculateLineGranularity(min_gridspacing_major_px, viewport_ws.y, properties->renderproperties.viewportsize.y);
+		real32 ygranularity_minor = calculateLineGranularity(min_gridspacing_minor_px, viewport_ws.y, properties->renderproperties.viewportsize.y);
 
 		//could probably make a matrix out of this but is only called once per frame so not performance critical
 		real64 left = (inverseviewproj * glm::vec4(-1.0f, 0.0, 0.0, 1.0f)).x;
@@ -73,18 +69,18 @@ namespace PH::LabCorePLT {
 		//draw minor gridlines
 		real64 yptr = ystart;
 		while (yptr < top) {
-			renderer->drawLine({ left, yptr }, { right, yptr }, minorlayer, gridthickness, glm::mat2(renderproperties->camera.worldtoscreen), minor_color);
+			renderer->drawLine({ left, yptr }, { right, yptr }, minorlayer, gridthickness, glm::mat2(properties->cameraproperties.worldtoscreen), minor_color);
 			yptr += ygranularity_minor;
 		}
 
 		//draw major grid lines
 		yptr = ystart;
 		while (yptr < top) {
-			renderer->drawLine({ left, yptr }, { right, yptr }, majorlayer, gridthickness, glm::mat2(renderproperties->camera.worldtoscreen), major_color);
+			renderer->drawLine({ left, yptr }, { right, yptr }, majorlayer, gridthickness, glm::mat2(properties->cameraproperties.worldtoscreen), major_color);
 			yptr += ygranularity_major;
 		}
 
-		renderer->drawLine({ left, 0.0f }, { right, 0.0f }, majorlayer, gridthickness, glm::mat2(renderproperties->camera.worldtoscreen), glm::vec4{ 0.5f, 0.0f, 0.0f, 1.0f });
+		renderer->drawLine({ left, 0.0f }, { right, 0.0f }, majorlayer, gridthickness, glm::mat2(properties->cameraproperties.worldtoscreen), glm::vec4{ 0.5f, 0.0f, 0.0f, 1.0f });
 
 		auto* font = LabCore::getAssetLibrary()->getAssetByReference<Engine::Font>("defaultfont");
 		if (!font) {
@@ -96,7 +92,7 @@ namespace PH::LabCorePLT {
 
 		real32 textscale_ss = 12.0f;
 
-		glm::vec2 textscale_ws = { (textscale_ss / renderproperties->viewportsize.x) * viewport_ws.x, (textscale_ss / renderproperties->viewportsize.y) * viewport_ws.y };
+		glm::vec2 textscale_ws = { (textscale_ss / properties->renderproperties.viewportsize.x) * viewport_ws.x, (textscale_ss / properties->renderproperties.viewportsize.y) * viewport_ws.y };
 		yptr = ystart;
 		while (yptr < top) {
 
@@ -115,15 +111,15 @@ namespace PH::LabCorePLT {
 				prefix = prefixes[prefixindex];
 			}
 			sprintf_s(buffer, 64, "%4.1f %s%s", yptr / mul, prefix, unit);
-			renderer->drawText(buffer, glm::vec3{ left, yptr, textlayer } + glm::vec3(screenSpaceToWorldSpace({ 4.0f, 4.0f }, viewport_ws, renderproperties->viewportsize), 0.0f), textscale_ws, font);
+			renderer->drawText(buffer, glm::vec3{ left, yptr, textlayer } + glm::vec3(screenSpaceToWorldSpace({ 4.0f, 4.0f }, viewport_ws, properties->renderproperties.viewportsize), 0.0f), textscale_ws, font);
 
 			yptr += ygranularity_major;
 		}
 	}
 
-	void drawLinearGrid_X(LabCore::Scene* scene, LabCore::Scene::RenderProperties* renderproperties) {
+	void drawLinearGrid_X(LabCore::Scene* scene, LabCore::Scene::Properties* properties) {
 		//domain scale
-		glm::mat4 inverseviewproj = glm::inverse(renderproperties->camera.projection * renderproperties->camera.view);
+		glm::mat4 inverseviewproj = glm::inverse(properties->cameraproperties.projection * properties->cameraproperties.view);
 		glm::vec2 viewport_ws = 2.0f * glm::mat2(inverseviewproj) * glm::vec2(1.0f);
 
 
@@ -131,8 +127,8 @@ namespace PH::LabCorePLT {
 		real32 min_gridspacing_major_px = 70.0f;
 		real32 min_gridspacing_minor_px = 7.0f;
 
-		real32 xgranularity_major = calculateLineGranularity(min_gridspacing_major_px, viewport_ws.x, renderproperties->viewportsize.x);
-		real32 xgranularity_minor = calculateLineGranularity(min_gridspacing_minor_px, viewport_ws.x, renderproperties->viewportsize.x);
+		real32 xgranularity_major = calculateLineGranularity(min_gridspacing_major_px, viewport_ws.x, properties->renderproperties.viewportsize.x);
+		real32 xgranularity_minor = calculateLineGranularity(min_gridspacing_minor_px, viewport_ws.x, properties->renderproperties.viewportsize.x);
 		
 
 		//could probably make a matrix out of this but is only called once per frame so not performance critical
@@ -148,18 +144,18 @@ namespace PH::LabCorePLT {
 		//draw minor lines
 		real64 xptr = xstart;
 		while (xptr < right) {
-			renderer->drawLine({ xptr, bottom }, { xptr, top }, minorlayer, gridthickness, glm::mat2(renderproperties->camera.worldtoscreen), minor_color);
+			renderer->drawLine({ xptr, bottom }, { xptr, top }, minorlayer, gridthickness, glm::mat2(properties->cameraproperties.worldtoscreen), minor_color);
 			xptr += xgranularity_minor;
 		}
 
 		//draw major lines
 		xptr = xstart;
 		while (xptr < right) {
-			renderer->drawLine({ xptr, bottom }, { xptr, top }, majorlayer, gridthickness, glm::mat2(renderproperties->camera.worldtoscreen), major_color);
+			renderer->drawLine({ xptr, bottom }, { xptr, top }, majorlayer, gridthickness, glm::mat2(properties->cameraproperties.worldtoscreen), major_color);
 			xptr += xgranularity_major;
 		}
 
-		renderer->drawLine({ 0.0f, bottom }, { 0.0f, top}, majorlayer, gridthickness, glm::mat2(renderproperties->camera.worldtoscreen), glm::vec4{ 0.0f, 0.5f, 0.0f, 1.0f });
+		renderer->drawLine({ 0.0f, bottom }, { 0.0f, top}, majorlayer, gridthickness, glm::mat2(properties->cameraproperties.worldtoscreen), glm::vec4{ 0.0f, 0.5f, 0.0f, 1.0f });
 
 		//draw markers
 
@@ -173,7 +169,7 @@ namespace PH::LabCorePLT {
 
 		real32 textscale_ss = 12.0f;
 
-		glm::vec2 textscale_ws = { (textscale_ss / renderproperties->viewportsize.x) * viewport_ws.x, (textscale_ss / renderproperties->viewportsize.y) * viewport_ws.y };
+		glm::vec2 textscale_ws = { (textscale_ss / properties->renderproperties.viewportsize.x) * viewport_ws.x, (textscale_ss / properties->renderproperties.viewportsize.y) * viewport_ws.y };
 
 		xptr = xstart;
 		while (xptr < right) {
@@ -193,7 +189,7 @@ namespace PH::LabCorePLT {
 				prefix = prefixes[prefixindex];
 			}
 			sprintf_s(buffer, 64, "%4.1f %s%s", xptr / mul, prefix, unit);
-			renderer->drawText(buffer, glm::vec3{ xptr, bottom, textlayer } + glm::vec3(screenSpaceToWorldSpace({ 4.0f, 4.0f }, viewport_ws, renderproperties->viewportsize), 0.0f), textscale_ws, font);
+			renderer->drawText(buffer, glm::vec3{ xptr, bottom, textlayer } + glm::vec3(screenSpaceToWorldSpace({ 4.0f, 4.0f }, viewport_ws, properties->renderproperties.viewportsize), 0.0f), textscale_ws, font);
 
 			xptr += xgranularity_major;
 		}
@@ -235,12 +231,12 @@ namespace PH::LabCorePLT {
 		sprintf_s(buffer, 64, "%4.1f %s%s", value / mul, prefix, unit);
 	}
 
-	void drawLogGrid_X(LabCore::Scene* scene, LabCore::Scene::RenderProperties* renderproperties) {
+	void drawLogGrid_X(LabCore::Scene* scene, LabCore::Scene::Properties* properties) {
 
 		//in the log grid the domain is expressed in log units, meaning if left = -10 it corresponds with 10^-10
 
 		//domain scale
-		glm::mat4 inverseviewproj = glm::inverse(renderproperties->camera.projection * renderproperties->camera.view);
+		glm::mat4 inverseviewproj = glm::inverse(properties->cameraproperties.projection * properties->cameraproperties.view);
 		glm::vec2 viewport_ws = 2.0f * glm::mat2(inverseviewproj) * glm::vec2(1.0f);
 
 		//could probably make a matrix out of this but is only called once per frame so not performance critical
@@ -256,7 +252,7 @@ namespace PH::LabCorePLT {
 
 		//draw major lines;
 		while (xptr < logright) {
-			renderer->drawLine({ xptr, logbottom }, { xptr, logtop }, majorlayer, gridthickness, glm::mat2(renderproperties->camera.worldtoscreen), major_color);
+			renderer->drawLine({ xptr, logbottom }, { xptr, logtop }, majorlayer, gridthickness, glm::mat2(properties->cameraproperties.worldtoscreen), major_color);
 
 			//the linear value of the xptr
 			real64 linearxptr = Base::powReal64(10.0f, xptr);
@@ -267,13 +263,13 @@ namespace PH::LabCorePLT {
 				linearminorptr += linearxptr;
 
 				real64 logminorptr = log10(linearminorptr);
-				renderer->drawLine({ logminorptr, logbottom }, { logminorptr, logtop }, minorlayer, gridthickness, glm::mat2(renderproperties->camera.worldtoscreen), minor_color);
+				renderer->drawLine({ logminorptr, logbottom }, { logminorptr, logtop }, minorlayer, gridthickness, glm::mat2(properties->cameraproperties.worldtoscreen), minor_color);
 			}
 
 			xptr += 1.0f;
 		}
 
-		renderer->drawLine({ 0.0f, logbottom }, { 0.0f, logtop }, majorlayer, gridthickness, glm::mat2(renderproperties->camera.worldtoscreen), glm::vec4(0.0f, 0.5f, 0.0f, 1.0f));
+		renderer->drawLine({ 0.0f, logbottom }, { 0.0f, logtop }, majorlayer, gridthickness, glm::mat2(properties->cameraproperties.worldtoscreen), glm::vec4(0.0f, 0.5f, 0.0f, 1.0f));
 
 		//draw minor lines
 
@@ -288,17 +284,17 @@ namespace PH::LabCorePLT {
 
 		real32 textscale_ss = 12.0f;
 
-		glm::vec2 textscale_ws = { (textscale_ss / renderproperties->viewportsize.x) * viewport_ws.x, (textscale_ss / renderproperties->viewportsize.y) * viewport_ws.y };
+		glm::vec2 textscale_ws = { (textscale_ss / properties->renderproperties.viewportsize.x) * viewport_ws.x, (textscale_ss / properties->renderproperties.viewportsize.y) * viewport_ws.y};
 
 		xptr = xstart;
 		while (xptr < logright) {
 			sprintLogMarker(buffer, 64, xptr, unit);
-			renderer->drawText(buffer, glm::vec3{ xptr, logbottom, textlayer } + glm::vec3(screenSpaceToWorldSpace({ 4.0f, 4.0f }, viewport_ws, renderproperties->viewportsize), 0.0f), textscale_ws, font);
+			renderer->drawText(buffer, glm::vec3{ xptr, logbottom, textlayer } + glm::vec3(screenSpaceToWorldSpace({ 4.0f, 4.0f }, viewport_ws, properties->renderproperties.viewportsize), 0.0f), textscale_ws, font);
 			
 			//the linear value of the xptr
 			real64 linearxptr = Base::powReal64(10.0f, xptr);
 			
-			glm::vec2 ws = screenSpaceToWorldSpace({ 700.0f, 0.0 }, viewport_ws, renderproperties->viewportsize);
+			glm::vec2 ws = screenSpaceToWorldSpace({ 700.0f, 0.0 }, viewport_ws, properties->renderproperties.viewportsize);
 			if (ws.x < 1.0) {
 				//draw minor lines;
 				real64 linearminorptr = linearxptr;
@@ -307,7 +303,7 @@ namespace PH::LabCorePLT {
 					real64 logminorptr = log10(linearminorptr);
 
 					sprintLinearMarker(buffer, 64, linearminorptr, unit);
-					renderer->drawText(buffer, glm::vec3{ logminorptr, logbottom, textlayer } + glm::vec3(screenSpaceToWorldSpace({ 4.0f, 4.0f }, viewport_ws, renderproperties->viewportsize), 0.0f), textscale_ws, font, minor_text_color);
+					renderer->drawText(buffer, glm::vec3{ logminorptr, logbottom, textlayer } + glm::vec3(screenSpaceToWorldSpace({ 4.0f, 4.0f }, viewport_ws, properties->renderproperties.viewportsize), 0.0f), textscale_ws, font, minor_text_color);
 
 					//renderer->drawLine({ logminorptr, logbottom }, { logminorptr, logtop }, minorlayer, gridthickness, glm::mat2(renderproperties->camera.worldtoscreen), minor_color);
 				}
@@ -316,12 +312,12 @@ namespace PH::LabCorePLT {
 		}
 	}
 
-	void drawLogGrid_Y(LabCore::Scene* scene, LabCore::Scene::RenderProperties* renderproperties) {
+	void drawLogGrid_Y(LabCore::Scene* scene, LabCore::Scene::Properties* properties) {
 
 		//in the log grid the domain is expressed in log units, meaning if left = -10 it corresponds with 10^-10
 
 		//domain scale
-		glm::mat4 inverseviewproj = glm::inverse(renderproperties->camera.projection * renderproperties->camera.view);
+		glm::mat4 inverseviewproj = glm::inverse(properties->cameraproperties.projection * properties->cameraproperties.view);
 		glm::vec2 viewport_ws = 2.0f * glm::mat2(inverseviewproj) * glm::vec2(1.0f);
 
 		//could probably make a matrix out of this but is only called once per frame so not performance critical
@@ -337,7 +333,7 @@ namespace PH::LabCorePLT {
 
 		//draw major lines;
 		while (yptr < logtop) {
-			renderer->drawLine({logleft , yptr}, { logright, yptr}, majorlayer, gridthickness, glm::mat2(renderproperties->camera.worldtoscreen), major_color);
+			renderer->drawLine({logleft , yptr}, { logright, yptr}, majorlayer, gridthickness, glm::mat2(properties->cameraproperties.worldtoscreen), major_color);
 
 			//the linear value of the xptr
 			real64 linearyinc = Base::powReal64(10.0f, yptr);
@@ -348,13 +344,13 @@ namespace PH::LabCorePLT {
 				linearminorptr += linearyinc;
 
 				real64 logminorptr = log10(linearminorptr);
-				renderer->drawLine({ logleft, logminorptr }, { logright, logminorptr}, minorlayer, gridthickness, glm::mat2(renderproperties->camera.worldtoscreen), minor_color);
+				renderer->drawLine({ logleft, logminorptr }, { logright, logminorptr}, minorlayer, gridthickness, glm::mat2(properties->cameraproperties.worldtoscreen), minor_color);
 			}
 
 			yptr += 1.0f;
 		}
 
-		renderer->drawLine({ logleft, 0.0f}, { logright, 0.0f}, majorlayer, gridthickness, glm::mat2(renderproperties->camera.worldtoscreen), glm::vec4(0.5f, 0.0f, 0.0f, 1.0f));
+		renderer->drawLine({ logleft, 0.0f}, { logright, 0.0f}, majorlayer, gridthickness, glm::mat2(properties->cameraproperties.worldtoscreen), glm::vec4(0.5f, 0.0f, 0.0f, 1.0f));
 
 
 		//draw markers
@@ -368,17 +364,17 @@ namespace PH::LabCorePLT {
 
 		real32 textscale_ss = 12.0f;
 
-		glm::vec2 textscale_ws = { (textscale_ss / renderproperties->viewportsize.x) * viewport_ws.x, (textscale_ss / renderproperties->viewportsize.y) * viewport_ws.y };
+		glm::vec2 textscale_ws = { (textscale_ss / properties->renderproperties.viewportsize.x) * viewport_ws.x, (textscale_ss / properties->renderproperties.viewportsize.y) * viewport_ws.y };
 
 		yptr = ystart;
 		while (yptr < logtop) {
 			sprintLogMarker(buffer, 64, yptr, unit);
-			renderer->drawText(buffer, glm::vec3{logleft, yptr, textlayer } + glm::vec3(screenSpaceToWorldSpace({ 4.0f, 4.0f }, viewport_ws, renderproperties->viewportsize), 0.0f), textscale_ws, font);
+			renderer->drawText(buffer, glm::vec3{logleft, yptr, textlayer } + glm::vec3(screenSpaceToWorldSpace({ 4.0f, 4.0f }, viewport_ws, properties->renderproperties.viewportsize), 0.0f), textscale_ws, font);
 
 			//the linear value of the xptr
 			real64 linearyinc = Base::powReal64(10.0f, yptr);
 
-			glm::vec2 ws = screenSpaceToWorldSpace({ 0.0, 300.0 }, viewport_ws, renderproperties->viewportsize);
+			glm::vec2 ws = screenSpaceToWorldSpace({ 0.0, 300.0 }, viewport_ws, properties->renderproperties.viewportsize);
 			if (ws.y < 1.0) {
 				//draw minor lines;
 				real64 linearminorptr = linearyinc;
@@ -387,7 +383,7 @@ namespace PH::LabCorePLT {
 					real64 logminorptr = log10(linearminorptr);
 
 					sprintLinearMarker(buffer, 64, linearminorptr, unit);
-					renderer->drawText(buffer, glm::vec3{logleft , logminorptr, textlayer } + glm::vec3(screenSpaceToWorldSpace({ 4.0f, 4.0f }, viewport_ws, renderproperties->viewportsize), 0.0f), textscale_ws, font, minor_text_color);
+					renderer->drawText(buffer, glm::vec3{logleft , logminorptr, textlayer } + glm::vec3(screenSpaceToWorldSpace({ 4.0f, 4.0f }, viewport_ws, properties->renderproperties.viewportsize), 0.0f), textscale_ws, font, minor_text_color);
 
 					//renderer->drawLine({ logminorptr, logbottom }, { logminorptr, logtop }, minorlayer, gridthickness, glm::mat2(renderproperties->camera.worldtoscreen), minor_color);
 				}
@@ -396,27 +392,27 @@ namespace PH::LabCorePLT {
 		}
 	}
 
-	bool32 draw(LabCore::Scene* scene, LabCore::Scene::RenderProperties* renderproperties) {
+	bool32 draw(LabCore::Scene* scene, LabCore::Scene::Properties* properties) {
 		Engine::BatchRenderer2D* renderer = LabCore::getRenderer2D();
 
-		if (!renderproperties->camera.orthographic) {
+		if (!properties->cameraproperties.orthographic) {
 			return false;
 		}
 
 		PlotView::Settings* settings = getCurrentPlotViewSettings();
 
 		if (!settings->logx) {
-			drawLinearGrid_X(scene, renderproperties);
+			drawLinearGrid_X(scene, properties);
 		}
 		else {
-			drawLogGrid_X(scene, renderproperties);
+			drawLogGrid_X(scene, properties);
 		}
 
 		if (!settings->logy) {
-			drawLinearGrid_Y(scene, renderproperties);
+			drawLinearGrid_Y(scene, properties);
 		}
 		else {
-			drawLogGrid_Y(scene, renderproperties);
+			drawLogGrid_Y(scene, properties);
 		}
 		return true;
 	}
