@@ -101,7 +101,7 @@ namespace PH::LabCorePLT {
 
 		//output the objectid to the readbuffer
 		if (LabCore::isViewHovered()) {
-			renderer->outputID(&view->objectidreadbuffer, { 1, 1, 1 }, { (int32)viewmousepos.x, (int32)(viewextent.y - viewmousepos.y), 0 });
+			renderer->outputID(&view->objectidreadbuffer, { 1, 1, 1 }, { Base::clamp((int32)viewmousepos.x, 0, (int32)viewextent.x), Base::clamp((int32)(viewextent.y - viewmousepos.y), 0, (int32)viewextent.y), 0 });
 		}
 
 		renderer->output(&view->display);
