@@ -227,22 +227,43 @@ namespace PH::Vulkan {
 			auto& rp = context->renderpasses[createinfo.renderpass];
 			uint32 targetsubpass = 0;
 			Vulkan::ArrayList<VkPipelineColorBlendAttachmentState> colorblendattachments = Vulkan::ArrayList<VkPipelineColorBlendAttachmentState>::create(
-				rp.subpasses[targetsubpass].colorattachmentcount);
+				rp.subpasses[targetsubpass].colorattachmentcount
+			);
 
 
-			for (uint32 i = 0; i < rp.subpasses[targetsubpass].colorattachmentcount; i++) {
-				VkPipelineColorBlendAttachmentState colorblendattachment{};
-				colorblendattachment.colorWriteMask = VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT; // | VK_COLOR_COMPONENT_A_BIT;
-				colorblendattachment.blendEnable = createinfo.blend ? VK_TRUE : VK_FALSE;
-				colorblendattachment.srcColorBlendFactor = VK_BLEND_FACTOR_SRC_ALPHA;
-				colorblendattachment.dstColorBlendFactor = VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA;
-				colorblendattachment.colorBlendOp = VK_BLEND_OP_ADD;
-				colorblendattachment.srcAlphaBlendFactor = VK_BLEND_FACTOR_ONE;
-				colorblendattachment.dstAlphaBlendFactor = VK_BLEND_FACTOR_ZERO;
-				colorblendattachment.alphaBlendOp = VK_BLEND_OP_ADD;
+			if (rp.subpasses[targetsubpass].colorattachmentcount != createinfo.blendstates.count) {
 
-				colorblendattachments.pushBack(colorblendattachment);
+				for (uint32 i = 0; i < rp.subpasses[targetsubpass].colorattachmentcount; i++) {
+					VkPipelineColorBlendAttachmentState colorblendattachment{};
+					colorblendattachment.colorWriteMask = VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT; // | VK_COLOR_COMPONENT_A_BIT;
+					colorblendattachment.blendEnable = createinfo.blendenable ? VK_TRUE : VK_FALSE;
+					colorblendattachment.srcColorBlendFactor = VK_BLEND_FACTOR_SRC_ALPHA;
+					colorblendattachment.dstColorBlendFactor = VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA;
+					colorblendattachment.colorBlendOp = VK_BLEND_OP_ADD;
+					colorblendattachment.srcAlphaBlendFactor = VK_BLEND_FACTOR_ONE;
+					colorblendattachment.dstAlphaBlendFactor = VK_BLEND_FACTOR_ZERO;
+					colorblendattachment.alphaBlendOp = VK_BLEND_OP_ADD;
+
+					colorblendattachments.pushBack(colorblendattachment);
+				}
 			}
+			else {
+				for (uint32 i = 0; i < rp.subpasses[targetsubpass].colorattachmentcount; i++) {
+					VkPipelineColorBlendAttachmentState colorblendattachment{};
+					colorblendattachment.colorWriteMask = VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT; // | VK_COLOR_COMPONENT_A_BIT;
+					colorblendattachment.blendEnable = (createinfo.blendstates[i].blend && createinfo.blendenable) ? VK_TRUE : VK_FALSE;
+					colorblendattachment.srcColorBlendFactor = VK_BLEND_FACTOR_SRC_ALPHA;
+					colorblendattachment.dstColorBlendFactor = VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA;
+					colorblendattachment.colorBlendOp = VK_BLEND_OP_ADD;
+					colorblendattachment.srcAlphaBlendFactor = VK_BLEND_FACTOR_ONE;
+					colorblendattachment.dstAlphaBlendFactor = VK_BLEND_FACTOR_ZERO;
+					colorblendattachment.alphaBlendOp = VK_BLEND_OP_ADD;
+
+					colorblendattachments.pushBack(colorblendattachment);
+				}
+
+			}
+
 
 			
 			VkPipelineColorBlendStateCreateInfo colorblending{};

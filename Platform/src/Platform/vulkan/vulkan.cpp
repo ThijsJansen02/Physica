@@ -365,6 +365,7 @@ namespace PH::Vulkan {
 		//enable sampler anisotropy
 		VkPhysicalDeviceFeatures devicefeatures{};
 		devicefeatures.samplerAnisotropy = VK_TRUE;
+		devicefeatures.independentBlend = VK_TRUE;
 
 		//device create info
 		VkDeviceCreateInfo createinfo{};
@@ -1041,8 +1042,10 @@ namespace PH::Vulkan {
 		void* pUserData) {
 
 		INFO << "validation layer: " << pCallbackData->pMessage << "\n\n\n";
-
-		PH_DEBUG_BREAK();
+		
+		if (messageSeverity == VkDebugUtilsMessageSeverityFlagBitsEXT::VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT) {
+			PH_DEBUG_BREAK();
+		}
 
 		return VK_FALSE;
 	}

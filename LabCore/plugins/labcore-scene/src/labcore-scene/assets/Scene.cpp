@@ -39,6 +39,17 @@ namespace PH::LabCore {
 
 	LC_SCENE_API Engine::ArrayList<SceneComponentDescription> Scene::scenecomponentdescriptions = {};
 
+	Scene::Properties defaultprops{};
+	Scene::Properties* currentsceneproperties = &defaultprops;
+
+	Scene::Properties* getCurrentSceneProperties() {
+		return currentsceneproperties;
+	}
+
+	void setCurrentSceneProperties(Scene::Properties* props) {
+		currentsceneproperties = props;
+	}
+
 	void Scene::addComponentDescription(const SceneComponentDescription& desc) {
 		Scene::scenecomponentdescriptions.pushBack(desc);
 	}

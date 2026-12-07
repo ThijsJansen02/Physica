@@ -157,7 +157,7 @@ namespace PH::Engine {
 		}
 		return true;
 	}
-	
+
 	Platform::GFX::GraphicsPipeline createGraphicsPipelineFromBinaries(
 		Platform::GFX::RenderpassDescription renderpass,
 		const Binaries& b,
@@ -165,8 +165,9 @@ namespace PH::Engine {
 		Base::Array<GFX::VertexInputAttributeDescription> vertexinputattributes,
 		Base::Array<GFX::VertexInputBindingDescription> vertexinputbindings,
 		Base::Array<GFX::PushConstantRange> pushconstants,
-		bool32 depthtest,
-		bool32 blend
+		Base::Array<GFX::BlendState> blendstates,
+		bool32 blendenable,
+		bool32 depthtest
 	) {
 		//create the shader modules
 		Platform::GFX::ShaderCreateinfo vertcreate{};
@@ -200,7 +201,8 @@ namespace PH::Engine {
 		pipelinecreate.vertexbindingdescriptions = vertexinputbindings;
 		pipelinecreate.vertexattributedescriptions = vertexinputattributes;
 		pipelinecreate.depthtest = depthtest;
-		pipelinecreate.blend = blend;
+		pipelinecreate.blendenable = blendenable;
+		pipelinecreate.blendstates = blendstates;
 		pipelinecreate.pushconstantranges = pushconstants;
 
 		Platform::GFX::GraphicsPipeline pipeline;
@@ -212,6 +214,19 @@ namespace PH::Engine {
 		}
 
 		return pipeline;
+	}
+	
+	Platform::GFX::GraphicsPipeline createGraphicsPipelineFromBinaries(
+		Platform::GFX::RenderpassDescription renderpass,
+		const Binaries& b,
+		Base::Array<GFX::DescriptorSetLayout> userlayouts,
+		Base::Array<GFX::VertexInputAttributeDescription> vertexinputattributes,
+		Base::Array<GFX::VertexInputBindingDescription> vertexinputbindings,
+		Base::Array<GFX::PushConstantRange> pushconstants,
+		bool32 depthtest,
+		bool32 blend
+	) {
+		return createGraphicsPipelineFromBinaries(renderpass, b, userlayouts, vertexinputattributes, vertexinputbindings, pushconstants, { nullptr, 0 }, depthtest, blend);
 	}
 
 	Platform::GFX::GraphicsPipeline createGraphicsPipelineFromBinaries(

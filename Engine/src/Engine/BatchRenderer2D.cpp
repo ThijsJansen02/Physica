@@ -50,6 +50,15 @@ namespace PH::Engine {
 		colorattachment.format = Platform::GFX::FORMAT_R8G8B8A8_UNORM;
 		colorattachment.loadop = Platform::GFX::ATTACHMENT_LOAD_OP_CLEAR;
 		colorattachment.storeop = Platform::GFX::ATTACHMENT_STORE_OP_STORE;
+		
+		//color attachment
+		Platform::GFX::AttachmentDescription idattachment;
+		idattachment.initiallayout = Platform::GFX::IMAGE_LAYOUT_UNDEFINED;
+		idattachment.finallayout = Platform::GFX::IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL;
+		idattachment.format = Platform::GFX::FORMAT_R32_UINT;
+		idattachment.loadop = Platform::GFX::ATTACHMENT_LOAD_OP_CLEAR;
+		idattachment.storeop = Platform::GFX::ATTACHMENT_STORE_OP_STORE;
+
 
 		Platform::GFX::AttachmentDescription depthattachment{};
 		depthattachment.initiallayout = GFX::IMAGE_LAYOUT_UNDEFINED;
@@ -58,23 +67,27 @@ namespace PH::Engine {
 		depthattachment.loadop = GFX::ATTACHMENT_LOAD_OP_CLEAR;
 		depthattachment.storeop = GFX::ATTACHMENT_STORE_OP_STORE;
 
-		Platform::GFX::AttachmentDescription attachmentdescriptions[] = { colorattachment, depthattachment };
+		Platform::GFX::AttachmentDescription attachmentdescriptions[] = { colorattachment, idattachment, depthattachment };
 
 		Platform::GFX::AttachmentReference colorattachmentref{};
 		colorattachmentref.attachmentindex = 0;
 		colorattachmentref.layout = Platform::GFX::IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
 
+		Platform::GFX::AttachmentReference idattachmentref{};
+		idattachmentref.attachmentindex = 1;
+		idattachmentref.layout = Platform::GFX::IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
+
 		Platform::GFX::AttachmentReference depthattachementref;
-		depthattachementref.attachmentindex = 1;
+		depthattachementref.attachmentindex = 2;
 		depthattachementref.layout = GFX::IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
 
 		Platform::GFX::AttachmentReference colorattachmentrefs [] = {
-			colorattachmentref
+			colorattachmentref, idattachmentref
 		};
 
 		Platform::GFX::SubPass subpass{};
 		subpass.bindpoint = Platform::GFX::PIPELINE_BIND_POINT_GRAPHICS;
-		subpass.colorattachments = { colorattachmentrefs, 1 };
+		subpass.colorattachments = { colorattachmentrefs, 2 };
 		subpass.depthstencilattachment = &depthattachementref;
 
 		Platform::GFX::SubpassDependency dependency{};
@@ -129,11 +142,12 @@ namespace PH::Engine {
 
 		GFX::RenderpassbeginInfo rpbi{};
 
-		GFX::ClearValue c[2];
+		GFX::ClearValue c[3];
 		c[0].color = {0.0, 0.0, 0.0, 1.0};
-		c[1].depthStencil = { 1.0f, 0 };
+		c[1].color.uint32[0] = {0xFFFFFFFF};
+		c[2].depthStencil = { 1.0f, 0 };
 
-		rpbi.clearvalues = { c, 2 };
+		rpbi.clearvalues = { c, 3 };
 		rpbi.framebuffer = framebuffer->fb;
 		rpbi.renderarea = { (uint32)framebuffer->width, (uint32)framebuffer->height };
 		rpbi.description = PH_GFX_NULL;
@@ -214,16 +228,20 @@ namespace PH::Engine {
 		drawQuad(position, scalerot, color, i, 0);
 	}
 
-	void BatchRenderer2D::drawCircle(const glm::vec3& position, real32 rotation, const glm::vec2& radius, const glm::vec4 color) {
-		
+	void BatchRenderer2D::drawCircle(const glm::vec3& position, real32 rotation, const glm::vec2& radius, uint32 id, const glm::vec4 color) {
 		pushPipeline(circleshader);
 
 		real32 cosp = cosf(rotation);
 		real32 sinp = sinf(rotation);
 
 		glm::mat2 scalerot = glm::mat2{ {radius.x * 2.0f, 0.0f}, {0.0f, radius.y * 2.0f} } * glm::mat2({ cosp, sinp }, { -sinp, cosp });
+
+		drawQuad(position, scalerot, color, 0, id);
+	}
+
+	void BatchRenderer2D::drawCircle(const glm::vec3& position, real32 rotation, const glm::vec2& radius, const glm::vec4 color) {
 		
-		drawQuad(position, scalerot, color, 0, 0);
+		drawCircle(position, rotation, radius, 0, color);
 	}
 
 	void BatchRenderer2D::drawLine(const glm::vec2& v1, const glm::vec2& v2, real32 depth, real32 thickness, const glm::vec4& color) {
@@ -458,6 +476,18 @@ namespace PH::Engine {
 		GFX::blitImageToImage(info);
 	}
 
+	void BatchRenderer2D::outputID(Engine::DynamicGPUBuffer<uint32>* dst, GFX::Extent srcextent, GFX::Offset srcoffset) {
+		GFX::ImageToBufferCopyInfo ci{};
+		ci.bufferoffset = 0;
+		ci.dst = dst->buffer;
+		ci.src = internalframebuffer.idbuffer;
+		ci.imageextent = srcextent;
+		ci.imageoffset = srcoffset;
+
+		GFX::copyImageToBufferAsynchronous(ci);
+
+	}
+
 	BatchRenderer2D::Framebuffer createInternalFramebuffer(sizeptr width, sizeptr height) {
 		BatchRenderer2D::Framebuffer r;
 
@@ -470,6 +500,15 @@ namespace PH::Engine {
 		cci.height = height;
 		cci.usage = GFX::IMAGE_USAGE_TRANSFER_SRC_BIT | GFX::IMAGE_USAGE_COLOR_ATTACHMENT_BIT;
 
+		PH::Platform::GFX::TextureCreateInfo ici{};
+		ici.ArrayLayers = 1;
+		ici.format = GFX::FORMAT_R32_UINT;
+		ici.data = nullptr;
+		ici.viewtype = GFX::ImageViewType::IMAGE_VIEW_TYPE_2D;
+		ici.width = width;
+		ici.height = height;
+		ici.usage = GFX::IMAGE_USAGE_TRANSFER_SRC_BIT | GFX::IMAGE_USAGE_COLOR_ATTACHMENT_BIT;
+
 		PH::Platform::GFX::TextureCreateInfo dci{};
 		dci.ArrayLayers = 1;
 		dci.format = GFX::FORMAT_D24_UNORM_S8_UINT;
@@ -479,19 +518,20 @@ namespace PH::Engine {
 		dci.height = height;
 		dci.usage = GFX::IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT;
 
-		PH::Platform::GFX::TextureCreateInfo ci[] = { cci, dci };
+		PH::Platform::GFX::TextureCreateInfo ci[] = { cci, ici, dci };
 
-		GFX::Texture attachments[2] = {};
-		GFX::createTextures(ci, attachments, 2);
+		GFX::Texture attachments[3] = {};
+		GFX::createTextures(ci, attachments, 3);
 
 		GFX::FramebufferCreateInfo fbci;
-		fbci.attachments = { attachments, 2 };
+		fbci.attachments = { attachments, 3 };
 		fbci.height = height;
 		fbci.width = width;
 		fbci.renderpassdescription = BatchRenderer2D::geometryrenderpass;
 
 		r.colorattachment = attachments[0];
-		r.depthattchment = attachments[1];
+		r.idbuffer = attachments[1];
+		r.depthattchment = attachments[2];
 
 		r.width = width;
 		r.height = height;
@@ -520,6 +560,8 @@ namespace PH::Engine {
 			descriptorsetlayouts.pushBack(l);
 		}
 
+		GFX::BlendState blendstates[2] = {{blend}, {false}};
+
 
 		GFX::GraphicsPipeline p = Engine::createGraphicsPipelineFromBinaries(
 			geometryrenderpass,
@@ -528,6 +570,7 @@ namespace PH::Engine {
 			{ (GFX::VertexInputAttributeDescription*)quadvertexinputattributes, ARRAY_LENGTH(quadvertexinputattributes) },
 			{ (GFX::VertexInputBindingDescription*)quadvertexbindingdescription, ARRAY_LENGTH(quadvertexbindingdescription) },
 			{ &pcr, 1},
+			{ blendstates, ARRAY_LENGTH(blendstates)},
 			depthtest,
 			blend
 		);

@@ -34,7 +34,7 @@ group "LabCore/dependencies"
     --include "dep/stb"
     --include "dep/entt"
     include "../dep/yaml"
-    include "../dep/assimp"
+    --include "../dep/assimp"
     --include "dep/ImGuizmo"
 group ""
 

@@ -37,9 +37,11 @@ namespace PH::LabCorePLT {
 	}
 
 	static PH::bool32 updateView(View* view) {
+		LabCore::setCurrentSceneProperties(&view->sceneproperties);
+
 		if (view->dragging) {
 			glm::vec2 deltass = Engine::Events::getDeltaMousePos();
-			glm::vec2 deltaws = glm::inverse(glm::mat2(view->renderprops.camera.worldtoscreen)) * deltass;
+			glm::vec2 deltaws = glm::inverse(glm::mat2(view->sceneproperties.cameraproperties.worldtoscreen)) * deltass;
 
 			view->camera.domain = view->camera.domain + -1.0f * deltaws;
 			if (!Engine::Events::isMouseButtonPressed(PH_LMBUTTON) || !LabCore::isViewFocussed()) {
@@ -54,6 +56,8 @@ namespace PH::LabCorePLT {
 
 
 	static PH::bool32 drawView(View* view) {
+
+		LabCore::setCurrentSceneProperties(&view->sceneproperties);
 
 		currentplotviewsettings = &view->settings;
 		
@@ -70,14 +74,14 @@ namespace PH::LabCorePLT {
 		
 		view->camera.view = getPlotCameraViewMatrix(view->camera);
 		view->camera.proj = getPlotCameraProjectionMatrix(view->camera);
-		view->renderprops.camera.domain = view->camera.domain;
+		view->sceneproperties.cameraproperties.domain = view->camera.domain;
 
-		view->renderprops.camera.orthographic = true;
-		view->renderprops.camera.view = view->camera.view;
-		view->renderprops.camera.projection = view->camera.proj;
-		view->renderprops.camera.worldtoscreen = getWorldToScreenSpace(view->camera, view->display.viewport);
+		view->sceneproperties.cameraproperties.orthographic = true;
+		view->sceneproperties.cameraproperties.view = view->camera.view;
+		view->sceneproperties.cameraproperties.projection = view->camera.proj;
+		view->sceneproperties.cameraproperties.worldtoscreen = getWorldToScreenSpace(view->camera, view->display.viewport);
 
-		view->renderprops.viewportsize = view->display.viewport;
+		view->sceneproperties.renderproperties.viewportsize = view->display.viewport;
 
 		renderer->beginGeometryPass(true, true);
 		renderer->pushProjection(view->camera.proj);
@@ -85,12 +89,23 @@ namespace PH::LabCorePLT {
 
 		for (const auto& desc : view->scene.scenecomponentdescriptions) {
 			if (desc.drawComponents_) {
-				desc.drawComponents_(&view->scene, &view->renderprops);
+				desc.drawComponents_(&view->scene, &view->sceneproperties);
 			}
 		}
 
 		renderer->endGeometryPass();
+
+		glm::vec2 viewextent = LabCore::getViewSize();
+		glm::vec2 viewmousepos = LabCore::getViewMousePos();
+		
+
+		//output the objectid to the readbuffer
+		if (LabCore::isViewHovered()) {
+			renderer->outputID(&view->objectidreadbuffer, { 1, 1, 1 }, { (int32)viewmousepos.x, (int32)(viewextent.y - viewmousepos.y), 0 });
+		}
+
 		renderer->output(&view->display);
+		view->settings.hovered = (entt::entity)view->objectidreadbuffer.map()[0];
 
 		//draw the actual rendered image to imgui
 		ImGui::PushStyleVar(ImGuiStyleVar_FrameBorderSize, 0.0f);
@@ -144,15 +159,16 @@ namespace PH::LabCorePLT {
 			ImGui::Text("Delta Mouse: %f, %f", Engine::Events::getDeltaMousePos().x, Engine::Events::getDeltaMousePos().y);
 			ImVec2 wp = ImGui::GetWindowPos();
 			ImGui::Text("window pos: %f, %f", wp.x, wp.y);
-			ImGui::Text("%f", (glm::mat2(view->renderprops.camera.worldtoscreen) * glm::vec2(1, 0)).x);
+			//ImGui::Text("%f", (glm::mat2(view->scene) * glm::vec2(1, 0)).x);
+			ImGui::Text("hovered entity: %u", view->settings.hovered);
+			ImGui::Text("hovered entity: %u", view->settings.selected);
 		}
 		ImGui::End();
 
 		return true;
 	}
 
-	static PH::bool32 instantiateView(View* view) {
-
+	static PH::bool32 instantiateViewWithoutGrid(View* view) {
 		view->display = Engine::createImGuiDisplay(2560, 1080);
 		LabCore::initScene(&view->scene);
 
@@ -161,6 +177,16 @@ namespace PH::LabCorePLT {
 		view->settings.logy = false;
 		view->settings.x_unit = Engine::String::create("");
 		view->settings.y_unit = Engine::String::create("");
+		view->camera = createPlotCamera(Engine::Box2D::create(-2.0f, 2.0f, 2.0f, -2.0f), { 0.0f, 0.0f });
+
+		view->objectidreadbuffer = Engine::DynamicGPUBuffer<uint32>::create(1, GFX::BUFFER_USAGE_TRANSFER_DST_BIT);
+
+		return true;
+	}
+
+	static PH::bool32 instantiateView(View* view) {
+
+		instantiateViewWithoutGrid(view);
 
 		entt::entity ent = LabCore::createEntity(&view->scene);
 		LabCore::addComponent<LabCorePLT::Grid2D>(&view->scene, ent, {});
@@ -168,7 +194,6 @@ namespace PH::LabCorePLT {
 		auto* lib = LabCore::getAssetLibrary();
 		lib->addPersistentAsset<Scene>(&view->scene, Engine::createRandomUUID(), "Sceneplot");
 
-		view->camera = createPlotCamera(Engine::Box2D::create(-2.0f, 2.0f, 2.0f, -2.0f), { 0.0f, 0.0f });
 		return true;
 	}
 
@@ -188,11 +213,26 @@ namespace PH::LabCorePLT {
 	}
 
 	static PH::bool32 ViewOnEvent(View* view, const PH::Platform::Event& e) {
+		LabCore::setCurrentSceneProperties(&view->sceneproperties);
+
 		if (e.type == PH_EVENT_TYPE_MOUSEBUTTON_PRESSED) {
 			if (e.lparam == PH_LMBUTTON) {
+				if (view->scene.registry.valid(view->settings.hovered)) {
+					view->settings.selected = view->settings.hovered;
+
+					bool32 handled = false;
+					for (auto& desc : Scene::scenecomponentdescriptions) {
+						if (desc.onEvent_ && desc.hasComponent_(view->settings.hovered, &view->scene)) {
+
+							//if the component handles the event, it returns true and view on event can return true;
+							if (desc.onEvent_(view->settings.hovered, &view->scene, e)) {
+								return true;
+							}
+						}
+					}
+				}
 				view->dragging = true;
-				glm::vec2 mp = LabCore::getViewMousePos();
-				Engine::INFO << "mp: " << mp.x << ", " << mp.y << "\n";
+				return true;
 			}
 		}
 		
@@ -235,8 +275,7 @@ namespace PH::LabCorePLT {
 
 	static PH::bool32 deserializeView(View* view, const YAML::Node& node) {
 
-		view->display = Engine::createImGuiDisplay(2560, 1080);
-		//LabCore::initScene(&view->scene);
+		instantiateViewWithoutGrid(view);
 
 		if (node["scene"]) {
 			LabCore::deserializeScene(node["scene"], &view->scene);

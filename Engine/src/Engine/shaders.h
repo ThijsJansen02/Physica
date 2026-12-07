@@ -27,6 +27,18 @@ namespace PH::Engine {
 		const Binaries& b,
 		Base::Array<PH::Platform::GFX::DescriptorSetLayout> userlayouts,
 		Base::Array<PH::Platform::GFX::VertexInputAttributeDescription> vertexinputattributes,
+		Base::Array<PH::Platform::GFX::VertexInputBindingDescription> vertexinputbindings,
+		Base::Array<PH::Platform::GFX::PushConstantRange> pushconstants,
+		Base::Array<PH::Platform::GFX::BlendState> blendstates,
+		bool32 blendenable,
+		bool32 depthtest
+	);
+
+	Platform::GFX::GraphicsPipeline createGraphicsPipelineFromBinaries(
+		Platform::GFX::RenderpassDescription renderpass,
+		const Binaries& b,
+		Base::Array<PH::Platform::GFX::DescriptorSetLayout> userlayouts,
+		Base::Array<PH::Platform::GFX::VertexInputAttributeDescription> vertexinputattributes,
 		Base::Array<PH::Platform::GFX::VertexInputBindingDescription> vertexinputbindings
 	);
 
