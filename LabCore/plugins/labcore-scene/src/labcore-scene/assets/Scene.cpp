@@ -1,6 +1,41 @@
 #include "Scene.h"
+#include "scenecomponents/NameTag.h"
 
 namespace PH::LabCore {
+
+	LC_SCENE_API entt::entity getEntityByTag(Scene* scene, const char* tag) {
+		auto v = scene->registry.view<Tag>();
+
+		for (entt::entity ent : v) {
+			auto& t = scene->registry.get<Tag>(ent);
+
+			if (Base::stringCompare(tag, t.name.getC_Str())) {
+				return ent;
+			}
+		}
+
+		return entt::null;
+	}
+
+	LC_SCENE_API entt::entity getEntityByID(Scene* scene, Engine::UUID tag) {
+		auto v = scene->registry.view<Tag>();
+		
+		for (entt::entity ent : v) {
+			auto& t = scene->registry.get<Tag>(ent);
+
+			if (t.id == tag) {
+				return ent;
+			}
+		}
+
+		return entt::null;
+	}
+
+	entt::entity createEntity(Scene* scene, const char* tag) {
+		auto e = createEntity(scene);
+		addComponent<Tag>(scene, e, { Engine::String::create(tag), Engine::createRandomUUID() });
+		return e;
+	}
 
 	LC_SCENE_API Engine::ArrayList<SceneComponentDescription> Scene::scenecomponentdescriptions = {};
 

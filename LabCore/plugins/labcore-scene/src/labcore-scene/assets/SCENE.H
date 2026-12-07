@@ -96,6 +96,9 @@ namespace PH::LabCore {
 	LC_SCENE_API void deserializeScene(YAML::Node node, Scene* scene);
 	LC_SCENE_API void serializeScene(YAML::Emitter& out, Scene* scene);
 
+	LC_SCENE_API entt::entity getEntityByTag(Scene* scene, const char* tag);
+	LC_SCENE_API entt::entity getEntityByID(Scene* scene, Engine::UUID id);
+
 	template<typename comp>
 	void addComponent(Scene* scene, entt::entity entity, const comp& component) {
 		scene->registry.emplace<comp>(entity, component);
@@ -120,5 +123,7 @@ namespace PH::LabCore {
 		entt::entity ent = scene->registry.create();
 		return ent;
 	}
+
+	LC_SCENE_API entt::entity createEntity(Scene* scene, const char* tag);
 
 }
