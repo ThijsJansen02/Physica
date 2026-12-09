@@ -11,6 +11,7 @@ layout(location = 2) in vec4 inRotScaleMat;
 layout(location = 3) in vec3 instanceTranslation;
 layout(location = 4) in vec4 instanceColor;
 layout(location = 5) in uint inTextureIndex;
+layout(location = 6) in uint inObjectID;
 
 layout(location = 0) out VS_OUT {
     vec2 UV;
@@ -43,6 +44,7 @@ void main() {
     vs_out.fragcolor = instanceColor;
     vs_out.thickness = thickness * 0.5;
     vs_out.distance = distance;
+    vs_out.objectid = inObjectID;
 }
 
 >>>FRAGMENT_SHADER
@@ -61,6 +63,7 @@ layout(location = 0) in VS_OUT {
 } fs_in; 
 
 layout(location = 0) out vec4 outColor;
+layout(location = 1) out uint outObjectID;
 
 //layout(set = 0, binding = 0) uniform sampler2D texSampler[32];
 
@@ -95,6 +98,7 @@ void main() {
     float alpha = smoothstep(aa, -aa, dist);
 
     outColor = vec4(fs_in.fragcolor.xyz, alpha);
+    outObjectID = fs_in.objectid;
 }
 
 >>>END_OF_FILE
