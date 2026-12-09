@@ -37,6 +37,14 @@ namespace PH::LabCore {
 		return e;
 	}
 
+	Engine::UUID getEntityUUID(Scene* scene, entt::entity ent) {
+		if (hasComponent<Tag>(scene, ent)) {
+			return getComponent<Tag>(scene, ent).id;
+		}
+
+		return 0;
+	}
+
 	LC_SCENE_API Engine::ArrayList<SceneComponentDescription> Scene::scenecomponentdescriptions = {};
 
 	Scene::Properties defaultprops{};

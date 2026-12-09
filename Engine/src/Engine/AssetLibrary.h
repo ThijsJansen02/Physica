@@ -449,6 +449,9 @@ namespace PH::Engine {
 		Asset* getLoadedAsset(AssetID id) {
 			
 			AssetIdentifier* identifier = getLoadedAssetIdentifier<Asset>(id);
+			if (!identifier) {
+				return nullptr;
+			}
 			return (Asset*)identifier->assetdata;
 		}
 

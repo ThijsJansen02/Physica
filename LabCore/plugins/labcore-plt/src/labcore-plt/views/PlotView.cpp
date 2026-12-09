@@ -212,31 +212,46 @@ namespace PH::LabCorePLT {
 		return r;
 	}
 
+	static bool32 forwardEventToEntity(View* view, const PH::Platform::Event& e, entt::entity entity) {
+		bool32 handled = false;
+		for (auto& desc : Scene::scenecomponentdescriptions) {
+			if (desc.onEvent_ && desc.hasComponent_(entity, &view->scene)) {
+
+				//if the component handles the event, it returns true and view on event can return true;
+				if (desc.onEvent_(entity, &view->scene, e)) {
+					handled = true;
+				}
+			}
+		}
+
+		return handled;
+	}
+
 	static PH::bool32 ViewOnEvent(View* view, const PH::Platform::Event& e) {
 		LabCore::setCurrentSceneProperties(&view->sceneproperties);
 
 		if (e.type == PH_EVENT_TYPE_MOUSEBUTTON_PRESSED) {
-			if (e.lparam == PH_LMBUTTON) {
-				if (view->scene.registry.valid(view->settings.hovered)) {
-					view->settings.selected = view->settings.hovered;
+			if (view->scene.registry.valid(view->settings.hovered)) {
+				view->settings.selected = view->settings.hovered;
 
-					bool32 handled = false;
-					for (auto& desc : Scene::scenecomponentdescriptions) {
-						if (desc.onEvent_ && desc.hasComponent_(view->settings.hovered, &view->scene)) {
-
-							//if the component handles the event, it returns true and view on event can return true;
-							if (desc.onEvent_(view->settings.hovered, &view->scene, e)) {
-								return true;
-							}
-						}
-					}
+				if (forwardEventToEntity(view, e, view->settings.hovered)) {
+					return true;
 				}
+			}
+			if (e.lparam == PH_LMBUTTON) {
 				view->dragging = true;
 				return true;
 			}
 		}
 		
 		if (e.type == PH_EVENT_TYPE_MOUSE_SCROLLED && LabCore::isViewHovered()) {
+			bool32 handled = false;
+			if (view->scene.registry.valid(view->settings.hovered)) {
+				if (forwardEventToEntity(view, e, view->settings.hovered)) {
+					return true;
+				}
+			}
+
 			int16 delta = (int16)(void*)e.lparam;
 
 			real32 zoom = 1.0f - (real32)delta * scrollspeed;

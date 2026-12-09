@@ -7,7 +7,7 @@
 namespace PH::LabCore::ImGuiext {
 
 	//selects a view with the viewtype name
-	LabCore::ViewID viewSelector(const char* label, LabCore::ViewID currentid, const char* viewtypename) {
+	inline LabCore::ViewID viewSelector(const char* label, LabCore::ViewID currentid, const char* viewtypename) {
 
 		ViewInstance* current = getViewInstanceWithID(currentid);
 
@@ -25,6 +25,10 @@ namespace PH::LabCore::ImGuiext {
 		}
 
 		return selected;
+	}
+
+	inline bool32 dragReal64(const char* label, real64* v, real64 speed) {
+		return ImGui::DragScalar(label, ImGuiDataType_Double, v, speed);
 	}
 
 

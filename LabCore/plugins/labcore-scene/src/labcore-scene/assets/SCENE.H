@@ -109,6 +109,13 @@ namespace PH::LabCore {
 	LC_SCENE_API void setCurrentSceneProperties(Scene::Properties* props);
 
 	LC_SCENE_API entt::entity getEntityByTag(Scene* scene, const char* tag);
+
+	/// <summary>
+	/// returns a valid entt::entity based on the UUID that is in its tag. returns entt::null if the entity is not found in the scene
+	/// </summary>
+	/// <param name="scene">the scene that the entity is part of</param>
+	/// <param name="id">the UUID of the entity</param>
+	/// <returns></returns>
 	LC_SCENE_API entt::entity getEntityByID(Scene* scene, Engine::UUID id);
 
 	template<typename comp>
@@ -136,6 +143,18 @@ namespace PH::LabCore {
 		return ent;
 	}
 
+	inline void destroyEntity(Scene* scene, entt::entity entity) {
+		scene->registry.destroy(entity);
+		
+	}
+
 	LC_SCENE_API entt::entity createEntity(Scene* scene, const char* tag);
 
+	/// <summary>
+	/// returns the UUID that is attached to the tag of the entity, if the entity does not have a tag, returns 0 == invalid UUID;
+	/// </summary>
+	/// <param name="scene">the scene that the entity is part of</param>
+	/// <param name="ent">the entity from which the UUID is to be extracted</param>
+	/// <returns></returns>
+	LC_SCENE_API Engine::UUID getEntityUUID(Scene* scene, entt::entity ent);
 }
