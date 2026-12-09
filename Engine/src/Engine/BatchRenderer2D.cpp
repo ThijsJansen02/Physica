@@ -260,18 +260,17 @@ namespace PH::Engine {
 		drawQuad(glm::vec3(midpoint, depth), scalerot, color, 0, 0);
 	}
 
-	void BatchRenderer2D::drawLine(const glm::vec2& v1, const glm::vec2& v2, real32 depth, real32 thickness, const glm::mat2& worldtoscreen, const glm::vec4& color) {
-
+	void BatchRenderer2D::drawLine(const glm::vec2& v1, const glm::vec2& v2, real32 depth, real32 thickness, const glm::mat2& worldtoscreen, uint32 objectid, const glm::vec4& color) {
 		pushPipeline(lineshader);
-		
+
 		glm::vec2 midpoint = (v1 + v2) / 2.0f;
 		glm::vec2 v1v2 = v2 - v1;
-		glm::vec2 v1v2_ss  = worldtoscreen * v1v2;
+		glm::vec2 v1v2_ss = worldtoscreen * v1v2;
 		glm::vec2 bitangent_ss = glm::normalize(glm::vec2{ -v1v2_ss.y, v1v2_ss.x });
 		glm::vec2 tangent_ss = glm::normalize(v1v2_ss);
 		glm::vec2 v_y_ss = bitangent_ss * thickness * 2.0f;
 		glm::vec2 v_x_ss = v1v2_ss + (tangent_ss * thickness * 2.0f);
-		
+
 		glm::mat2 screentoworld = glm::inverse(worldtoscreen);
 
 		glm::vec2 v_x = screentoworld * v_x_ss;
@@ -279,7 +278,12 @@ namespace PH::Engine {
 
 		glm::mat2 scalerot = glm::mat2(v_x, v_y);
 
-		drawQuad(glm::vec3(midpoint, depth), scalerot, color, 0, 0);
+		drawQuad(glm::vec3(midpoint, depth), scalerot, color, 0, objectid);
+	}
+
+	void BatchRenderer2D::drawLine(const glm::vec2& v1, const glm::vec2& v2, real32 depth, real32 thickness, const glm::mat2& worldtoscreen, const glm::vec4& color) {
+
+		drawLine(v1, v2, depth, thickness, worldtoscreen, 0xFFFFFFFF, color);
 	}
 
 	void BatchRenderer2D::drawQuad(const glm::vec3& position, const glm::mat2& rotscale, const glm::vec4& color, uint32 matindex, uint32 objectid) {
