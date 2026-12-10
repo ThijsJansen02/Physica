@@ -19,10 +19,12 @@ namespace PH::LabCore {
 
 	struct pythonShellInstance {
 		Engine::String buffer;
+		Engine::String filepath_to_execute;
 	};
 
 	bool32 pythonShellInstantiate(pythonShellInstance* shell) {
 		shell->buffer = Engine::String::create("");
+		shell->filepath_to_execute = Engine::String::create("");
 		return true;
 	}
 
@@ -54,8 +56,16 @@ namespace PH::LabCore {
 			catch (py::error_already_set& e) {
 				Engine::INFO << e.what();
 			}
+		}
 
-
+		ImGuiext::FilePath("file to execute", &shell->filepath_to_execute, "*.py", nullptr, PH_DIALOG_FILEMUSTEXIST);
+		if (ImGui::Button("execute file")) {
+			try {
+				py::eval_file(shell->filepath_to_execute.getC_Str());
+			}
+			catch (py::error_already_set& e) {
+				Engine::INFO << e.what();
+			}
 		}
 
 		return true;
@@ -81,7 +91,7 @@ namespace PH::LabCore {
 		ViewDescription r{};
 		r.deserialize_ = (ViewDeserializeFunction)pythonShellDeserialize;
 		r.serialize_ = (ViewSerializeFunction)pythonShellSerialize;
-
+		r.windowpadding = { 5.0f, 5.0f };
 		r.instantiate_ = (ViewInstantiateFunction)pythonShellInstantiate;
 		r.draw_ = (ViewDrawFunction)pythonShellDraw;
 		r.onUpdate_ = (ViewOnUpdateFunction)pythonShellUpdate;
